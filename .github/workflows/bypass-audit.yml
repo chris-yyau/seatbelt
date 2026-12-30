@@ -172,7 +172,7 @@ jobs:
           if [[ -n "$ROWS_RAW" ]]; then mapfile -t ROWS <<< "$ROWS_RAW"; fi
 
           # Dedup source: the bot's OWN audit-issue titles (issues filed via
-          # GITHUB_TOKEN are authored by github-actions[bot]) — an issue from any
+          # GITHUB_TOKEN have the login app/github-actions here) — an issue from any
           # other author, or with a coincidental title, must never suppress a real
           # audit. FAIL-CLOSED: if the list call errors we cannot dedup, so abort
           # before filing (avoids duplicate issues) rather than advancing blind.
@@ -188,7 +188,7 @@ jobs:
           # limit.
           if ! EXISTING_TITLES=$(gh issue list --repo "$REPO" --state all --limit 300 \
               --json title,author \
-              --jq '.[] | select(.author.login == "github-actions[bot]") | .title' 2>/dev/null); then
+              --jq '.[] | select(.author.login == "app/github-actions") | .title' 2>/dev/null); then
             echo "::error::could not list existing issues for dedup — aborting (fail-closed)"; exit 1
           fi
 
