@@ -57,10 +57,10 @@ get_install_cmd() {
     local has_cargo="false"
     local has_go="false"
 
-    if echo "$PMS_RAW" | grep -qw "brew";    then has_brew="true";  fi
-    if echo "$PMS_RAW" | grep -qw "pip3";    then has_pip3="true";  fi
-    if echo "$PMS_RAW" | grep -qw "cargo";   then has_cargo="true"; fi
-    if echo "$PMS_RAW" | grep -qw "go";      then has_go="true";    fi
+    if grep -qw "brew" <<< "$PMS_RAW";    then has_brew="true";  fi
+    if grep -qw "pip3" <<< "$PMS_RAW";    then has_pip3="true";  fi
+    if grep -qw "cargo" <<< "$PMS_RAW";   then has_cargo="true"; fi
+    if grep -qw "go" <<< "$PMS_RAW";      then has_go="true";    fi
 
     case "$name" in
         gitleaks)
@@ -111,7 +111,7 @@ get_install_cmd() {
         shellcheck)
             if [ "$has_brew" = "true" ]; then
                 echo "brew install shellcheck"
-            elif echo "$PMS_RAW" | grep -qw "apt-get"; then
+            elif grep -qw "apt-get" <<< "$PMS_RAW"; then
                 echo "sudo apt-get install -y shellcheck"
             else
                 echo "https://www.shellcheck.net/"
