@@ -115,11 +115,11 @@ except Exception:
 # Accept: type(scope)!: description
 # Accept: Merge ..., Revert "..."
 VALID=0
-if printf '%s' "$COMMIT_MSG" | grep -qE '^(feat|fix|refactor|docs|test|chore|perf|ci|build|style|revert)(\(.+\))?!?: .+'; then
+if grep -qE '^(feat|fix|refactor|docs|test|chore|perf|ci|build|style|revert)(\(.+\))?!?: .+' <<< "$COMMIT_MSG"; then
     VALID=1
-elif printf '%s' "$COMMIT_MSG" | grep -qE '^Merge '; then
+elif grep -qE '^Merge ' <<< "$COMMIT_MSG"; then
     VALID=1
-elif printf '%s' "$COMMIT_MSG" | grep -qE '^Revert "'; then
+elif grep -qE '^Revert "' <<< "$COMMIT_MSG"; then
     VALID=1
 fi
 

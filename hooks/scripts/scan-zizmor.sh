@@ -134,10 +134,10 @@ except Exception:
 
     # Fallback to grep if JSON parse failed (handles older zizmor that ignores --format json)
     if [ "$FINDING_COUNT" = "-1" ]; then
-        if echo "$SCAN_OUTPUT" | grep -qE '(warning|error)\['; then
+        if grep -qE '(warning|error)\[' <<< "$SCAN_OUTPUT"; then
             HITS=$(echo "$SCAN_OUTPUT" | grep -cE '(warning|error)\[' 2>/dev/null || echo "0")
             echo "SEATBELT: zizmor found ${HITS} issue(s) in $(basename "$wf"):" >&2
-            echo "$SCAN_OUTPUT" | grep -E '(warning|error)\[' | head -3 >&2
+            grep -m3 -E '(warning|error)\[' <<< "$SCAN_OUTPUT" >&2
             # Write result for summary aggregation (append: multiple workflows may have findings)
             mkdir -p "$SEATBELT_RESULT_DIR"
             echo "${HITS} issue(s) in $(basename "$wf")" >> "$SEATBELT_RESULT_DIR/zizmor"
@@ -150,9 +150,9 @@ except Exception:
                 _sev_lower=$(printf '%s' "$SEATBELT_ZIZMOR_SEVERITY" | tr '[:upper:]' '[:lower:]')
                 _has_blocking_text=""
                 case "$_sev_lower" in
-                    low)    echo "$SCAN_OUTPUT" | grep -qE '(warning|error)\[' && _has_blocking_text="yes" ;;
-                    medium) echo "$SCAN_OUTPUT" | grep -qE '(warning|error)\[' && _has_blocking_text="yes" ;;
-                    high)   echo "$SCAN_OUTPUT" | grep -qE 'error\[' && _has_blocking_text="yes" ;;
+                    low)    grep -qE '(warning|error)\[' <<< "$SCAN_OUTPUT" && _has_blocking_text="yes" ;;
+                    medium) grep -qE '(warning|error)\[' <<< "$SCAN_OUTPUT" && _has_blocking_text="yes" ;;
+                    high)   grep -qE 'error\[' <<< "$SCAN_OUTPUT" && _has_blocking_text="yes" ;;
                 esac
                 if [ "$_has_blocking_text" = "yes" ]; then
                     _ZIZMOR_BLOCK_REASONS="${_ZIZMOR_BLOCK_REASONS}${HITS} issue(s) in $(basename "$wf"); "
