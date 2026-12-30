@@ -473,3 +473,34 @@ MOCKEOF
     rm -rf "$repo" "$mockdir"
 }
 test_zizmor_json_fallback_on_no_json_support
+
+# Test 8: more text findings than a pipe buffer holds must still block. With
+# `echo ... | grep -q` under pipefail, grep closed the pipe and the match was lost.
+test_zizmor_text_fallback_large_output() {
+    local repo mockdir
+    repo=$(_zjp_make_test_repo)
+    mockdir=$(mktemp -d)
+
+    mkdir -p "$repo/.github/workflows"
+    echo 'name: ci' > "$repo/.github/workflows/ci.yml"
+    git -C "$repo" add .github/workflows/ci.yml
+
+    cat > "$mockdir/zizmor" << 'MOCKEOF'
+#!/usr/bin/env bash
+for ((i = 0; i < 5000; i++)); do echo "error[unpinned-uses]: unpinned action reference at .github/workflows/ci.yml:$i"; done
+exit 1
+MOCKEOF
+    chmod +x "$mockdir/zizmor"
+
+    ERRORS=""
+    SEATBELT_ZIZMOR_SEVERITY=high _zjp_run_hook_in_repo "$repo" "scan-zizmor.sh" "$FIXTURES_DIR/git-commit.json" "$mockdir"
+
+    if assert_stdout_json_block && assert_stderr_contains "SEATBELT: zizmor found 5000 issue(s)"; then
+        pass "zizmor: large text output still blocks"
+    else
+        fail "zizmor: large text output still blocks"
+    fi
+
+    rm -rf "$repo" "$mockdir"
+}
+test_zizmor_text_fallback_large_output
