@@ -282,9 +282,10 @@ jobs:
             # inert against current 12-char titles — ": <7-char> by " can never
             # match "<12-char> by " — so it adds no collision risk.
             legacy_short=$(printf '%s' "$sha" | cut -c1-7)
-            # Match the kind too: a closed "Audit Verification Failed" issue must not
-            # hide an "Admin Bypass" confirmed later for the same commit.
-            if grep -qF -e "$kind: $short by " -e "$kind: $legacy_short by " <<< "$EXISTING_TITLES"; then
+            # A confirmed "Admin Bypass" issue covers its commit. An "Audit Verification
+            # Failed" issue covers only another failed lookup, never a confirmed bypass.
+            if grep -qF -e "$kind: $short by " -e "$kind: $legacy_short by " \
+                 -e "Admin Bypass: $short by " -e "Admin Bypass: $legacy_short by " <<< "$EXISTING_TITLES"; then
               echo "skip $sha — audit issue already exists"; return 0
             fi
 
