@@ -40,6 +40,7 @@ check_audit_title() {
 }
 
 check_audit_title "bypass-audit: same kind and commit is skipped" "Admin Bypass: 0123456789ab by @a" skip
+check_audit_title "bypass-audit: a second failed lookup is skipped" "Audit Verification Failed: 0123456789ab by @a" skip "Audit Verification Failed"
 check_audit_title "bypass-audit: an earlier failed lookup does not hide a bypass" "Audit Verification Failed: 0123456789ab by @a" file
 check_audit_title "bypass-audit: a confirmed bypass covers a later failed lookup" "Admin Bypass: 0123456789ab by @a" skip "Audit Verification Failed"
 check_audit_title "bypass-audit: another commit is filed" "Admin Bypass: ba9876543210 by @a" file
