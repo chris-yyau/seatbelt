@@ -282,8 +282,9 @@ jobs:
             # inert against current 12-char titles — ": <7-char> by " can never
             # match "<12-char> by " — so it adds no collision risk.
             legacy_short=$(printf '%s' "$sha" | cut -c1-7)
-            if printf '%s\n' "$EXISTING_TITLES" | grep -qF ": $short by " \
-               || printf '%s\n' "$EXISTING_TITLES" | grep -qF ": $legacy_short by "; then
+            # Match the kind too: a closed "Audit Verification Failed" issue must not
+            # hide an "Admin Bypass" confirmed later for the same commit.
+            if grep -qF -e "$kind: $short by " -e "$kind: $legacy_short by " <<< "$EXISTING_TITLES"; then
               echo "skip $sha — audit issue already exists"; return 0
             fi
 

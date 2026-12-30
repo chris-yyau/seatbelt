@@ -16,6 +16,10 @@ Thanks for your interest in contributing to Seatbelt! This guide covers how to s
    brew install shellcheck    # macOS
    # apt-get install shellcheck  # Linux
 
+   # jq, used by the workflow tests
+   brew install jq            # macOS
+   # apt-get install jq          # Linux
+
    # Commitlint for commit message validation (required for PRs)
    npm install @commitlint/cli @commitlint/config-conventional
    ```

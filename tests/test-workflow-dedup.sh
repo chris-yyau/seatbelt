@@ -21,3 +21,23 @@ check_dedup "dependabot-auto-merge: finds its own PR comment" dependabot-auto-me
     '{"comments":[{"author":{"login":"github-actions"},"body":"own"},{"author":{"login":"someone"},"body":"other"}]}'
 check_dedup "bypass-audit: finds its own audit issue" bypass-audit.yml '\.\[\]' \
     '[{"author":{"login":"app/github-actions"},"title":"own"},{"author":{"login":"someone"},"title":"other"}]'
+
+# The audit skips a commit only for an earlier issue of the same kind. Runs the
+# workflow's own title check with <existing title>, for a confirmed bypass.
+check_audit_title() {
+    # shellcheck disable=SC2034 # the evaluated workflow lines read these
+    local check got EXISTING_TITLES="$2" kind="Admin Bypass" sha=0123456789abcdef short=0123456789ab
+    check=$(sed -n '/legacy_short=\$(/,/; then$/p' "$PROJECT_ROOT/.github/workflows/bypass-audit.yml")
+    got=$(eval "$check echo skip; else echo file; fi" 2>&1) || true
+    if [[ "$got" == "$3" ]]; then
+        pass "$1"
+    else
+        # shellcheck disable=SC2034 # fail() in run-tests.sh prints it
+        ERRORS="\n  Expected '$3', got: $got"
+        fail "$1"
+    fi
+}
+
+check_audit_title "bypass-audit: same kind and commit is skipped" "Admin Bypass: 0123456789ab by @a" skip
+check_audit_title "bypass-audit: an earlier failed lookup does not hide a bypass" "Audit Verification Failed: 0123456789ab by @a" file
+check_audit_title "bypass-audit: another commit is filed" "Admin Bypass: ba9876543210 by @a" file
