@@ -39,13 +39,14 @@ source "$LIB_DIR/config.sh"
 source "$LIB_DIR/block-emit.sh"
 
 # ── checkov availability ────────────────────────────────────────────
+# checkov is a python program: a PYTHONPATH naming the repo would let it import repo code
+unset PYTHONPATH
 CHECKOV_CMD=()
 if command -v checkov &>/dev/null; then
     CHECKOV_CMD=(checkov)
 elif (cd / && python3 -E -c "import checkov") &>/dev/null; then
-    # Like python3 -m checkov.main, but never with the repo on sys.path: -E ignores
-    # PYTHONPATH, and the filter drops the current directory. Not -I: that would
-    # hide a checkov installed with pip --user.
+    # Like python3 -m checkov.main, but without the current directory on sys.path.
+    # Not -I: that would hide a checkov installed with pip --user.
     CHECKOV_CMD=(python3 -E -c 'import sys; sys.path[:] = [p for p in sys.path if p]; import runpy; runpy.run_module("checkov.main", run_name="__main__")')
 fi
 

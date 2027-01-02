@@ -37,6 +37,10 @@ test_scanners_do_not_import_repo_modules() {
     printf '#!/bin/sh\necho %s\n' "'[{\"ident\":\"x\",\"determinations\":{\"severity\":\"High\"}}]'" > "$mockdir/zizmor"
     printf '#!/bin/sh\necho %s\n' "'{\"results\":[{\"check_id\":\"x\",\"extra\":{\"severity\":\"ERROR\"}}]}'" > "$mockdir/semgrep"
     printf '#!/bin/sh\necho %s\n' "'{\"comments\":[{\"code\":1,\"level\":\"info\"}]}'" > "$mockdir/shellcheck"
+    # checkov and semgrep are python programs themselves: PYTHONPATH must not reach them
+    for tool in checkov semgrep; do
+        echo '[ -z "${PYTHONPATH:-}" ] || echo "$0 got PYTHONPATH" >> "$PYTHONPATH/HIJACKED"' >> "$mockdir/$tool"
+    done
     chmod +x "$mockdir"/*
     mkdir -p "$mockdir/cache/db" && touch "$mockdir/cache/db/x"
 

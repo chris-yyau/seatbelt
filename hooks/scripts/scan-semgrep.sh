@@ -94,6 +94,8 @@ if [ "$EXTRACTED" -lt "$EXPECTED" ]; then
 fi
 
 # ── Run semgrep scan ─────────────────────────────────────────────
+# semgrep is a python program: a PYTHONPATH naming the repo would let it import repo code
+unset PYTHONPATH
 SCAN_OUTPUT=""
 SCAN_STDERR_FILE="$SCAN_DIR/.semgrep_stderr"
 SCAN_EXIT=0
