@@ -504,3 +504,63 @@ MOCKEOF
     rm -rf "$repo" "$mockdir"
 }
 test_zizmor_text_fallback_large_output
+
+# Test 9: real zizmor logs to stderr even on success. Merged into the JSON, those
+# lines broke parsing and a High finding passed a severity=high gate.
+test_zizmor_stderr_logs_do_not_break_json() {
+    local repo mockdir
+    repo=$(_zjp_make_test_repo)
+    mockdir=$(mktemp -d)
+
+    mkdir -p "$repo/.github/workflows"
+    echo 'name: ci' > "$repo/.github/workflows/ci.yml"
+    git -C "$repo" add .github/workflows/ci.yml
+
+    cat > "$mockdir/zizmor" << 'MOCKEOF'
+#!/usr/bin/env bash
+echo " INFO zizmor: zizmor v1.33.1" >&2
+echo '[{"ident":"template-injection","determinations":{"severity":"High"},"locations":[]}]'
+exit 14
+MOCKEOF
+    chmod +x "$mockdir/zizmor"
+
+    ERRORS=""
+    SEATBELT_ZIZMOR_SEVERITY=high _zjp_run_hook_in_repo "$repo" "scan-zizmor.sh" "$FIXTURES_DIR/git-commit.json" "$mockdir"
+
+    if assert_stdout_json_block && assert_stderr_contains "template-injection [High]"; then
+        pass "zizmor: stderr logs do not break JSON parsing"
+    else
+        fail "zizmor: stderr logs do not break JSON parsing"
+    fi
+
+    rm -rf "$repo" "$mockdir"
+}
+test_zizmor_stderr_logs_do_not_break_json
+
+# Test 10: a failed run must not look clean, whether or not it still prints JSON
+test_zizmor_failed_run_warns() {
+    local repo mockdir out
+    repo=$(_zjp_make_test_repo)
+    mockdir=$(mktemp -d)
+
+    mkdir -p "$repo/.github/workflows"
+    echo 'name: ci' > "$repo/.github/workflows/ci.yml"
+    git -C "$repo" add .github/workflows/ci.yml
+
+    for out in '' '[]' '[{"ident":"x","determinations":{"severity":"Low"}}]'; do
+        printf "#!/bin/sh\necho '%s'\necho 'fatal: no audit was performed' >&2\nexit 3\n" "$out" > "$mockdir/zizmor"
+        chmod +x "$mockdir/zizmor"
+
+        ERRORS=""
+        _zjp_run_hook_in_repo "$repo" "scan-zizmor.sh" "$FIXTURES_DIR/git-commit.json" "$mockdir"
+
+        if assert_stderr_contains "scan of ci.yml failed" && assert_stderr_contains "fatal: no audit was performed"; then
+            pass "zizmor: failed run warns with its error (stdout '$out')"
+        else
+            fail "zizmor: failed run warns with its error (stdout '$out')"
+        fi
+    done
+
+    rm -rf "$repo" "$mockdir"
+}
+test_zizmor_failed_run_warns

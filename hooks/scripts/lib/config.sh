@@ -11,6 +11,10 @@
 # v6 fields: strict, severity (trivy/semgrep/zizmor), ruleset (semgrep),
 # timeout (all scanners). All string values are shell-escaped via shlex.quote().
 
+# PYTHONPATH often names the repo itself, whose files must not be importable here or in
+# checkov and semgrep, which are python programs.
+unset PYTHONPATH PYTHONHOME
+
 _seatbelt_config_file=""
 _seatbelt_repo_root=$(git rev-parse --show-toplevel 2>/dev/null || true)
 if [ -n "$_seatbelt_repo_root" ] && [ -f "$_seatbelt_repo_root/.seatbelt.yml" ]; then
@@ -19,10 +23,15 @@ fi
 
 # Parse config file into _SEATBELT_CFG_* prefix vars (only for fields
 # explicitly mentioned in the YAML — omitted fields get no CFG var).
-if [ -n "$_seatbelt_config_file" ] && command -v python3 &>/dev/null; then
+if [ -n "$_seatbelt_config_file" ] && ! (cd / && command -v python3) &>/dev/null; then
+    # Missing, or only on a relative PATH entry such as .venv/bin, where the repo may supply it
+    echo "SEATBELT DEGRADED: python3 not found on an absolute PATH entry — .seatbelt.yml ignored (install python3 or add its absolute directory to PATH)" >&2
+elif [ -n "$_seatbelt_config_file" ]; then
     # IMPORTANT: Use single-quotes for python3 -c to avoid nested double-quote
     # shell quoting bugs. Config path passed via env var, not sys.argv.
-    eval "$(_SEATBELT_CFG="$_seatbelt_config_file" python3 -c '
+    # Run from / so a repo-supplied yaml.py or shlex.py is not importable. Not -I:
+    # that would hide a PyYAML installed with pip --user.
+    eval "$(cd / && _SEATBELT_CFG="$_seatbelt_config_file" python3 -c '
 import os, re, shlex, sys
 try:
     cfg_path = os.environ["_SEATBELT_CFG"]

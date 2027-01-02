@@ -39,14 +39,16 @@ source "$LIB_DIR/config.sh"
 source "$LIB_DIR/block-emit.sh"
 
 # ── checkov availability ────────────────────────────────────────────
-CHECKOV_CMD=""
+CHECKOV_CMD=()
 if command -v checkov &>/dev/null; then
-    CHECKOV_CMD="checkov"
-elif python3 -c "import checkov" &>/dev/null 2>&1; then
-    CHECKOV_CMD="python3 -m checkov.main"
+    CHECKOV_CMD=(checkov)
+elif (cd / && python3 -c "import checkov") &>/dev/null; then
+    # Like python3 -m checkov.main, but without the current directory on sys.path.
+    # Not -I: that would hide a checkov installed with pip --user.
+    CHECKOV_CMD=(python3 -c 'import sys; sys.path[:] = [p for p in sys.path if p]; import runpy; runpy.run_module("checkov.main", run_name="__main__")')
 fi
 
-if [ -z "$CHECKOV_CMD" ]; then
+if [ "${#CHECKOV_CMD[@]}" -eq 0 ]; then
     echo "SEATBELT DEGRADED: checkov not installed — IaC scanning DISABLED (pip3 install checkov | /seatbelt:setup)" >&2
     exit 0
 fi
@@ -102,9 +104,9 @@ fi
 SCAN_EXIT=0
 if [ -n "$TIMEOUT_CMD" ]; then
     # shellcheck disable=SC2086
-    SCAN_OUTPUT=$($TIMEOUT_CMD $CHECKOV_CMD --directory "$SCAN_DIR" --quiet --output json 2>&1) || SCAN_EXIT=$?
+    SCAN_OUTPUT=$($TIMEOUT_CMD "${CHECKOV_CMD[@]}" --directory "$SCAN_DIR" --quiet --output json 2>&1) || SCAN_EXIT=$?
 else
-    SCAN_OUTPUT=$($CHECKOV_CMD --directory "$SCAN_DIR" --quiet --output json 2>&1) || SCAN_EXIT=$?
+    SCAN_OUTPUT=$("${CHECKOV_CMD[@]}" --directory "$SCAN_DIR" --quiet --output json 2>&1) || SCAN_EXIT=$?
 fi
 
 # Detect timeout (exit 124 from coreutils timeout, 137 from SIGKILL)
@@ -114,7 +116,7 @@ if [ "$SCAN_EXIT" -eq 124 ] || [ "$SCAN_EXIT" -eq 137 ]; then
 fi
 
 # Parse JSON for findings
-FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -c "
+FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -I -c "
 import sys, json
 try:
     data = json.load(sys.stdin)
