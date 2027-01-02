@@ -11,6 +11,11 @@
 # v6 fields: strict, severity (trivy/semgrep/zizmor), ruleset (semgrep),
 # timeout (all scanners). All string values are shell-escaped via shlex.quote().
 
+# Every scanner sources this file, so this also covers checkov and semgrep, which are
+# python programs.
+# shellcheck disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/python-env.sh"
+
 _seatbelt_config_file=""
 _seatbelt_repo_root=$(git rev-parse --show-toplevel 2>/dev/null || true)
 if [ -n "$_seatbelt_repo_root" ] && [ -f "$_seatbelt_repo_root/.seatbelt.yml" ]; then
@@ -22,9 +27,9 @@ fi
 if [ -n "$_seatbelt_config_file" ] && command -v python3 &>/dev/null; then
     # IMPORTANT: Use single-quotes for python3 -c to avoid nested double-quote
     # shell quoting bugs. Config path passed via env var, not sys.argv.
-    # Run from / and ignore PYTHONPATH (-E), so a repo-supplied yaml.py or shlex.py is
-    # not importable. Not -I: that would hide a PyYAML installed with pip --user.
-    eval "$(cd / && _SEATBELT_CFG="$_seatbelt_config_file" python3 -E -c '
+    # Run from / so a repo-supplied yaml.py or shlex.py is not importable. Not -I:
+    # that would hide a PyYAML installed with pip --user.
+    eval "$(cd / && _SEATBELT_CFG="$_seatbelt_config_file" python3 -c '
 import os, re, shlex, sys
 try:
     cfg_path = os.environ["_SEATBELT_CFG"]

@@ -2,6 +2,9 @@
 # Seatbelt doctor: detect installed scanners and report status as JSON
 set -euo pipefail
 
+# shellcheck disable=SC1091
+source "$(dirname "${BASH_SOURCE[0]}")/../hooks/scripts/lib/python-env.sh"
+
 # ── Helper: JSON-escape a string via python3 ────────────────────────
 json_str() {
     local val="$1"
@@ -135,12 +138,11 @@ check_tool() {
 
     # checkov fallback: python3 -m checkov
     if [ "$installed" = "false" ] && [ "$name" = "checkov" ]; then
-        # Run from / without PYTHONPATH so a checkov/ folder in the repo is not mistaken
-        # for the package
-        if (cd / && python3 -E -c "import checkov") &>/dev/null; then
+        # Run from / so a checkov/ folder in the repo is not mistaken for the package
+        if (cd / && python3 -c "import checkov") &>/dev/null; then
             installed=true
             path="python3 -m checkov.main"
-            version=$(cd / && python3 -E -m checkov.main --version 2>/dev/null | head -1 || true)
+            version=$(cd / && python3 -m checkov.main --version 2>/dev/null | head -1 || true)
         fi
     fi
 

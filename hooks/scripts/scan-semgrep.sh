@@ -94,10 +94,6 @@ if [ "$EXTRACTED" -lt "$EXPECTED" ]; then
 fi
 
 # ── Run semgrep scan ─────────────────────────────────────────────
-# semgrep is a python program: do not let it import code from the repo. An absolute
-# PYTHONUSERBASE stays, as the user's own packages are there.
-unset PYTHONPATH
-case "${PYTHONUSERBASE:-}" in /*) ;; *) unset PYTHONUSERBASE ;; esac
 SCAN_OUTPUT=""
 SCAN_STDERR_FILE="$SCAN_DIR/.semgrep_stderr"
 SCAN_EXIT=0

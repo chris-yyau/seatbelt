@@ -39,17 +39,13 @@ source "$LIB_DIR/config.sh"
 source "$LIB_DIR/block-emit.sh"
 
 # ── checkov availability ────────────────────────────────────────────
-# checkov is a python program: do not let it import code from the repo. An absolute
-# PYTHONUSERBASE stays, as the user's own packages are there.
-unset PYTHONPATH
-case "${PYTHONUSERBASE:-}" in /*) ;; *) unset PYTHONUSERBASE ;; esac
 CHECKOV_CMD=()
 if command -v checkov &>/dev/null; then
     CHECKOV_CMD=(checkov)
-elif (cd / && python3 -E -c "import checkov") &>/dev/null; then
+elif (cd / && python3 -c "import checkov") &>/dev/null; then
     # Like python3 -m checkov.main, but without the current directory on sys.path.
     # Not -I: that would hide a checkov installed with pip --user.
-    CHECKOV_CMD=(python3 -E -c 'import sys; sys.path[:] = [p for p in sys.path if p]; import runpy; runpy.run_module("checkov.main", run_name="__main__")')
+    CHECKOV_CMD=(python3 -c 'import sys; sys.path[:] = [p for p in sys.path if p]; import runpy; runpy.run_module("checkov.main", run_name="__main__")')
 fi
 
 if [ "${#CHECKOV_CMD[@]}" -eq 0 ]; then
