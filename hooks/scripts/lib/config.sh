@@ -23,7 +23,10 @@ fi
 
 # Parse config file into _SEATBELT_CFG_* prefix vars (only for fields
 # explicitly mentioned in the YAML — omitted fields get no CFG var).
-if [ -n "$_seatbelt_config_file" ] && command -v python3 &>/dev/null; then
+if [ -n "$_seatbelt_config_file" ] && ! (cd / && command -v python3) &>/dev/null; then
+    # A relative PATH entry such as .venv/bin would run a python3 supplied by the repo
+    echo "SEATBELT DEGRADED: python3 is not on an absolute PATH entry — .seatbelt.yml ignored" >&2
+elif [ -n "$_seatbelt_config_file" ]; then
     # IMPORTANT: Use single-quotes for python3 -c to avoid nested double-quote
     # shell quoting bugs. Config path passed via env var, not sys.argv.
     # Run from / so a repo-supplied yaml.py or shlex.py is not importable. Not -I:

@@ -3,7 +3,7 @@
 # The hooks run with that repo as cwd, and must never import those files.
 # PYTHONPATH names the repo too, as it does for many python projects.
 # Reuses _zjp_* helpers from test-z-json-parsing.sh (sourced before this file).
-# shellcheck disable=SC2034  # STDOUT is read by the assert_* helpers
+# shellcheck disable=SC2034  # STDOUT and STDERR are read by the assert_* helpers
 
 _zpi_make_hostile_repo() {
     local repo mod
@@ -87,7 +87,8 @@ test_checkov_module_fallback_uses_installed_package() {
     tmpbin=$(make_degraded_path) || return 1
     home=$(mktemp -d) || return 1
     # PYTHONUSERBASE keeps the fake package inside $home, whatever the caller has set
-    pkgs=$(env -u PYTHONPATH -u PYTHONHOME PYTHONUSERBASE="$home" "$tmpbin/python3" -c "import site; print(site.getusersitepackages() if site.ENABLE_USER_SITE else 'disabled')")
+    # A failed probe must reach the SKIP below, and PYTHONINSPECT must not wait for input
+    pkgs=$(env -u PYTHONPATH -u PYTHONHOME PYTHONUSERBASE="$home" "$tmpbin/python3" -c "import site; print(site.getusersitepackages() if site.ENABLE_USER_SITE else 'disabled')" </dev/null) || pkgs=""
     # Write only inside our own temp dir, never into a real site-packages
     if [ "${pkgs#"$home"/}" = "$pkgs" ]; then
         echo "  SKIP python isolation: checkov fallback (user site is '$pkgs')"
@@ -110,6 +111,27 @@ EOF
     rm -rf "$repo" "$tmpbin" "$home"
 }
 test_checkov_module_fallback_uses_installed_package
+
+# A relative PATH entry such as .venv/bin can name a python3 inside the repo. The config
+# loader must not run it, and must say that it ignored .seatbelt.yml.
+test_config_ignores_python_on_relative_path() {
+    local repo tmpbin
+    repo=$(_zpi_make_hostile_repo) || return 1
+    tmpbin=$(make_degraded_path) || return 1
+    rm -f "$tmpbin/python3"
+    mkdir -p "$repo/.venv/bin"
+    printf '#!/bin/sh\necho .venv/bin/python3 >> "%s/HIJACKED"\n' "$repo" > "$repo/.venv/bin/python3"
+    chmod +x "$repo/.venv/bin/python3"
+    ERRORS=""
+    STDERR=$(cd "$repo" && PATH=".venv/bin:$tmpbin" bash -c "source '$PROJECT_ROOT/hooks/scripts/lib/config.sh'" 2>&1 >/dev/null || true)
+    if _zpi_assert_not_hijacked "$repo" && assert_stderr_contains ".seatbelt.yml ignored"; then
+        pass "python isolation: python3 on a relative PATH entry is not used for config"
+    else
+        fail "python isolation: python3 on a relative PATH entry is not used for config"
+    fi
+    rm -rf "$repo" "$tmpbin"
+}
+test_config_ignores_python_on_relative_path
 
 test_doctor_does_not_import_repo_modules() {
     local repo tmpbin
