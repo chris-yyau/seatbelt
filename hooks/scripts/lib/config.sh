@@ -11,10 +11,9 @@
 # v6 fields: strict, severity (trivy/semgrep/zizmor), ruleset (semgrep),
 # timeout (all scanners). All string values are shell-escaped via shlex.quote().
 
-# Every scanner sources this file, so this also covers checkov and semgrep, which are
-# python programs.
-# shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]}")/python-env.sh"
+# PYTHONPATH often names the repo itself, whose files must not be importable here or in
+# checkov and semgrep, which are python programs.
+unset PYTHONPATH PYTHONHOME
 
 _seatbelt_config_file=""
 _seatbelt_repo_root=$(git rev-parse --show-toplevel 2>/dev/null || true)

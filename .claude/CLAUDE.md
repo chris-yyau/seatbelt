@@ -16,7 +16,6 @@ hooks/
       block-emit.sh       # Shared: emits {"decision":"block"} JSON or stderr warning
       result-dir.sh       # Shared: repo-specific tmp dir for scanner results
       skip-audit.sh       # Shared: logs SKIP_* bypass events to .claude/bypass-log.jsonl
-      python-env.sh       # Shared: keeps the scanned repo off python's import path
 commands/
   scan.md                 # /seatbelt:scan command
   setup.md                # /seatbelt:setup command (health check + install; --check for read-only)

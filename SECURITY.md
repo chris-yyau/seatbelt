@@ -22,6 +22,7 @@ If you discover a security vulnerability in Seatbelt, please report it responsib
 
 - Vulnerabilities in the scanner binaries themselves (gitleaks, checkov, trivy, zizmor) — report those to their respective projects
 - Claude Code platform vulnerabilities — report those to Anthropic
+- Attacks that need control of the user's environment variables (`PATH`, `HOME`, `PYTHONUSERBASE`, `SKIP_*`). Seatbelt trusts its environment; files in the scanned repo are untrusted
 
 ## Recognition
 

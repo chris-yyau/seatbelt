@@ -2,8 +2,8 @@
 # Seatbelt doctor: detect installed scanners and report status as JSON
 set -euo pipefail
 
-# shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]}")/../hooks/scripts/lib/python-env.sh"
+# PYTHONPATH often names the repo itself, whose files must not be importable here
+unset PYTHONPATH PYTHONHOME
 
 # ── Helper: JSON-escape a string via python3 ────────────────────────
 json_str() {
