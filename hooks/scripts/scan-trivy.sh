@@ -122,7 +122,7 @@ while IFS= read -r -d '' lf; do
     fi
 
     # Parse JSON for findings
-    FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -c "
+    FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -I -c "
 import sys, json
 try:
     data = json.load(sys.stdin)
@@ -169,7 +169,7 @@ except Exception:
 
             # Severity gating: if threshold configured, check if any finding meets it
             if [ -n "${SEATBELT_TRIVY_SEVERITY:-}" ]; then
-                _trivy_has_blocking=$(printf '%s' "$SCAN_OUTPUT" | SEATBELT_TRIVY_SEVERITY="$SEATBELT_TRIVY_SEVERITY" python3 -c "
+                _trivy_has_blocking=$(printf '%s' "$SCAN_OUTPUT" | SEATBELT_TRIVY_SEVERITY="$SEATBELT_TRIVY_SEVERITY" python3 -I -c "
 import sys, json, os
 try:
     data = json.load(sys.stdin)

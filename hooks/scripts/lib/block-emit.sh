@@ -17,7 +17,7 @@ block_emit() {
     if command -v jq &>/dev/null; then
         jq -n --arg r "$reason" '{"decision":"block","reason":$r}'
     elif command -v python3 &>/dev/null; then
-        python3 -c "import json,sys; print(json.dumps({'decision':'block','reason':sys.argv[1]}))" "$reason"
+        python3 -I -c "import json,sys; print(json.dumps({'decision':'block','reason':sys.argv[1]}))" "$reason"
     else
         # Last resort: escape backslash, double-quote, and control chars
         local escaped

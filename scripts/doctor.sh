@@ -8,7 +8,7 @@ json_str() {
     if [ -z "$val" ]; then
         printf 'null'
     elif command -v python3 &>/dev/null; then
-        python3 -c "import json,sys; print(json.dumps(sys.argv[1]))" "$val" | tr -d '\n'
+        python3 -I -c "import json,sys; print(json.dumps(sys.argv[1]))" "$val" | tr -d '\n'
     else
         # Fallback: escape quotes and backslashes
         local escaped
@@ -135,10 +135,12 @@ check_tool() {
 
     # checkov fallback: python3 -m checkov
     if [ "$installed" = "false" ] && [ "$name" = "checkov" ]; then
-        if python3 -c "import checkov" &>/dev/null 2>&1; then
+        # Run from / without PYTHONPATH so a checkov/ folder in the repo is not mistaken
+        # for the package
+        if (cd / && python3 -E -c "import checkov") &>/dev/null; then
             installed=true
             path="python3 -m checkov.main"
-            version=$(python3 -m checkov.main --version 2>/dev/null | head -1 || true)
+            version=$(cd / && python3 -E -m checkov.main --version 2>/dev/null | head -1 || true)
         fi
     fi
 
@@ -202,7 +204,7 @@ SHELLCHECK=$(check_tool "shellcheck")
 # All other scanners are active when installed.
 # Prefer python3 (field-order independent); fall back to glob patterns.
 if command -v python3 &>/dev/null; then
-    ACTIVE_COUNT=$(python3 -c "
+    ACTIVE_COUNT=$(python3 -I -c "
 import sys, json
 scanners = json.loads(sys.argv[1])
 active = 0

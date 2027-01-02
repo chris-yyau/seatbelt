@@ -92,7 +92,7 @@ while IFS= read -r -d '' sf; do
 
     # Parse JSON for findings
     # json1 schema: {"comments":[{"file":"...","line":N,"column":N,"level":"error|warning|info|style","code":N,"message":"..."}]}
-    FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -c "
+    FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -I -c "
 import sys, json
 try:
     data = json.load(sys.stdin)

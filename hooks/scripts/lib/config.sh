@@ -22,7 +22,9 @@ fi
 if [ -n "$_seatbelt_config_file" ] && command -v python3 &>/dev/null; then
     # IMPORTANT: Use single-quotes for python3 -c to avoid nested double-quote
     # shell quoting bugs. Config path passed via env var, not sys.argv.
-    eval "$(_SEATBELT_CFG="$_seatbelt_config_file" python3 -c '
+    # Run from / and ignore PYTHONPATH (-E), so a repo-supplied yaml.py or shlex.py is
+    # not importable. Not -I: that would hide a PyYAML installed with pip --user.
+    eval "$(cd / && _SEATBELT_CFG="$_seatbelt_config_file" python3 -E -c '
 import os, re, shlex, sys
 try:
     cfg_path = os.environ["_SEATBELT_CFG"]

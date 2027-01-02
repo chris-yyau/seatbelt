@@ -123,7 +123,7 @@ if [ -z "$SCAN_OUTPUT" ] && [ -f "$SCAN_STDERR_FILE" ]; then
 fi
 
 # ── Parse JSON for findings ──────────────────────────────────────
-FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -c "
+FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -I -c "
 import sys, json
 try:
     data = json.load(sys.stdin)
@@ -162,7 +162,7 @@ elif [ "$FINDING_COUNT" -gt 0 ] 2>/dev/null; then
 
     # Severity gating: if threshold configured, check if any finding meets it
     if [ -n "${SEATBELT_SEMGREP_SEVERITY:-}" ]; then
-        _semgrep_has_blocking=$(printf '%s' "$SCAN_OUTPUT" | SEATBELT_SEMGREP_SEVERITY="$SEATBELT_SEMGREP_SEVERITY" python3 -c "
+        _semgrep_has_blocking=$(printf '%s' "$SCAN_OUTPUT" | SEATBELT_SEMGREP_SEVERITY="$SEATBELT_SEMGREP_SEVERITY" python3 -I -c "
 import sys, json, os
 try:
     data = json.load(sys.stdin)
