@@ -40,7 +40,7 @@ test_scanners_do_not_import_repo_modules() {
     # checkov and semgrep are python programs themselves: PYTHONPATH must not reach them,
     # and a user site inside the repo must be off
     for tool in checkov semgrep; do
-        echo '[ -z "${PYTHONPATH:-}" ] && [ -n "${PYTHONNOUSERSITE:-}" ] || echo "$0 got a repo import path" >> HIJACKED' >> "$mockdir/$tool"
+        echo '[ -z "${PYTHONPATH:-}" ] && { [ -z "${PYTHONUSERBASE:-}" ] || [ -n "${PYTHONNOUSERSITE:-}" ]; } || echo "$0 got a repo import path" >> HIJACKED' >> "$mockdir/$tool"
     done
     chmod +x "$mockdir"/*
     mkdir -p "$mockdir/cache/db" && touch "$mockdir/cache/db/x"

@@ -2,7 +2,9 @@
 # Keep the scanned repo off python's import path when it got there through the
 # environment. Usage: source this file before running python or a python-based scanner.
 
-unset PYTHONPATH
+unset PYTHONPATH PYTHONHOME
+# A relative PYTHONUSERBASE means a different folder after each cd
+case "${PYTHONUSERBASE:-}" in /*) ;; *) unset PYTHONUSERBASE ;; esac
 
 # PYTHONUSERBASE or HOME can place the user's site-packages inside the repo. Only then
 # turn it off: otherwise a checkov or semgrep installed with pip --user would break.
