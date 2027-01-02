@@ -87,7 +87,7 @@ test_checkov_module_fallback_uses_installed_package() {
     tmpbin=$(make_degraded_path) || return 1
     home=$(mktemp -d) || return 1
     # PYTHONUSERBASE keeps the fake package inside $home, whatever the caller has set
-    pkgs=$(PYTHONUSERBASE="$home" "$tmpbin/python3" -E -c "import site; print(site.getusersitepackages() if site.ENABLE_USER_SITE else 'disabled')")
+    pkgs=$(env -u PYTHONPATH -u PYTHONHOME PYTHONUSERBASE="$home" "$tmpbin/python3" -c "import site; print(site.getusersitepackages() if site.ENABLE_USER_SITE else 'disabled')")
     # Write only inside our own temp dir, never into a real site-packages
     if [ "${pkgs#"$home"/}" = "$pkgs" ]; then
         echo "  SKIP python isolation: checkov fallback (user site is '$pkgs')"
