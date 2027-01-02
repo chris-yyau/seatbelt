@@ -100,6 +100,14 @@ while IFS= read -r -d '' wf; do
         continue
     fi
 
+    # Exit 0 is clean and 10-14 report findings; anything else is a failed run
+    case "$_ZIZMOR_EXIT" in
+        0|1[0-4]) ;;
+        *)
+            echo "SEATBELT: zizmor: scan of $(basename "$wf") failed (exit $_ZIZMOR_EXIT) — results may be incomplete" >&2
+            grep -m3 -E '^(fatal|error)' "$zizmor_stderr" >&2 || true ;;
+    esac
+
     # Parse JSON for findings
     # zizmor v1 JSON schema: top-level array with ident, determinations.severity,
     # and locations[].symbolic.key.Local.given_path
@@ -133,8 +141,6 @@ except Exception:
 
     FINDING_COUNT="${FINDING_INFO%%|*}"
     FINDING_SUMMARY="${FINDING_INFO#*|}"
-    # zizmor exits 0 when clean: no findings plus a failure exit means the run broke
-    if [ "$FINDING_COUNT" = "0" ] && [ "$_ZIZMOR_EXIT" -ne 0 ]; then FINDING_COUNT=-1; fi
 
     # Fallback to grep if JSON parse failed (handles older zizmor that ignores --format json)
     if [ "$FINDING_COUNT" = "-1" ]; then
@@ -167,7 +173,6 @@ except Exception:
             # Neither JSON nor text findings (a clean scan prints []) — likely a CLI error
             # (e.g. --format json unsupported). Emit a degraded warning rather than silently skip.
             echo "SEATBELT: zizmor: could not parse scan output for $(basename "$wf") — scan result unknown" >&2
-            grep -m3 -E '^(fatal|error)' "$zizmor_stderr" >&2 || true
         fi
     else
         if [ "$FINDING_COUNT" -gt 0 ] 2>/dev/null; then

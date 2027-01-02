@@ -547,14 +547,14 @@ test_zizmor_failed_run_warns() {
     echo 'name: ci' > "$repo/.github/workflows/ci.yml"
     git -C "$repo" add .github/workflows/ci.yml
 
-    for out in "" "[]"; do
-        printf '#!/bin/sh\nprintf "%s"\necho "fatal: no audit was performed" >&2\nexit 3\n' "$out" > "$mockdir/zizmor"
+    for out in '' '[]' '[{"ident":"x","determinations":{"severity":"Low"}}]'; do
+        printf "#!/bin/sh\necho '%s'\necho 'fatal: no audit was performed' >&2\nexit 3\n" "$out" > "$mockdir/zizmor"
         chmod +x "$mockdir/zizmor"
 
         ERRORS=""
         _zjp_run_hook_in_repo "$repo" "scan-zizmor.sh" "$FIXTURES_DIR/git-commit.json" "$mockdir"
 
-        if assert_stderr_contains "scan result unknown" && assert_stderr_contains "fatal: no audit was performed"; then
+        if assert_stderr_contains "scan of ci.yml failed" && assert_stderr_contains "fatal: no audit was performed"; then
             pass "zizmor: failed run warns with its error (stdout '$out')"
         else
             fail "zizmor: failed run warns with its error (stdout '$out')"
