@@ -84,12 +84,14 @@ while IFS= read -r -d '' wf; do
     git show ":$wf" > "$SCAN_DIR/$wf" 2>/dev/null || continue
     EXTRACTED=$((EXTRACTED + 1))
 
+    # zizmor logs to stderr even on success — keep it out of the JSON
+    zizmor_stderr="$SCAN_DIR/.zizmor_stderr"
     _ZIZMOR_EXIT=0
     if [ -n "$TIMEOUT_CMD" ]; then
         # shellcheck disable=SC2086
-        SCAN_OUTPUT=$($TIMEOUT_CMD zizmor --no-progress --format json "$SCAN_DIR/$wf" 2>&1) || _ZIZMOR_EXIT=$?
+        SCAN_OUTPUT=$($TIMEOUT_CMD zizmor --no-progress --format json "$SCAN_DIR/$wf" 2>"$zizmor_stderr") || _ZIZMOR_EXIT=$?
     else
-        SCAN_OUTPUT=$(zizmor --no-progress --format json "$SCAN_DIR/$wf" 2>&1) || _ZIZMOR_EXIT=$?
+        SCAN_OUTPUT=$(zizmor --no-progress --format json "$SCAN_DIR/$wf" 2>"$zizmor_stderr") || _ZIZMOR_EXIT=$?
     fi
 
     # Detect timeout
@@ -101,7 +103,7 @@ while IFS= read -r -d '' wf; do
     # Parse JSON for findings
     # zizmor v1 JSON schema: top-level array with ident, determinations.severity,
     # and locations[].symbolic.key.Local.given_path
-    FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -c "
+    FINDING_INFO=$(printf '%s' "$SCAN_OUTPUT" | python3 -I -c "
 import sys, json
 try:
     data = json.load(sys.stdin)
@@ -159,10 +161,11 @@ except Exception:
                 fi
                 unset _sev_lower _has_blocking_text
             fi
-        elif [ -n "$SCAN_OUTPUT" ]; then
-            # Non-empty output that is neither JSON nor text findings — likely a CLI error
+        else
+            # Neither JSON nor text findings (a clean scan prints []) — likely a CLI error
             # (e.g. --format json unsupported). Emit a degraded warning rather than silently skip.
             echo "SEATBELT: zizmor: could not parse scan output for $(basename "$wf") — scan result unknown" >&2
+            grep -m3 -E '^(fatal|error)' "$zizmor_stderr" >&2 || true
         fi
     else
         if [ "$FINDING_COUNT" -gt 0 ] 2>/dev/null; then
@@ -176,7 +179,7 @@ except Exception:
 
             # Severity gating: if threshold configured, check if any finding meets it
             if [ -n "${SEATBELT_ZIZMOR_SEVERITY:-}" ]; then
-                _zizmor_has_blocking=$(printf '%s' "$SCAN_OUTPUT" | SEATBELT_ZIZMOR_SEVERITY="$SEATBELT_ZIZMOR_SEVERITY" python3 -c "
+                _zizmor_has_blocking=$(printf '%s' "$SCAN_OUTPUT" | SEATBELT_ZIZMOR_SEVERITY="$SEATBELT_ZIZMOR_SEVERITY" python3 -I -c "
 import sys, json, os
 try:
     data = json.load(sys.stdin)
