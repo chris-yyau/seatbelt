@@ -37,9 +37,10 @@ test_scanners_do_not_import_repo_modules() {
     printf '#!/bin/sh\necho %s\n' "'[{\"ident\":\"x\",\"determinations\":{\"severity\":\"High\"}}]'" > "$mockdir/zizmor"
     printf '#!/bin/sh\necho %s\n' "'{\"results\":[{\"check_id\":\"x\",\"extra\":{\"severity\":\"ERROR\"}}]}'" > "$mockdir/semgrep"
     printf '#!/bin/sh\necho %s\n' "'{\"comments\":[{\"code\":1,\"level\":\"info\"}]}'" > "$mockdir/shellcheck"
-    # checkov and semgrep are python programs themselves: PYTHONPATH must not reach them
+    # checkov and semgrep are python programs themselves: no variable that puts the repo
+    # on their import path may reach them
     for tool in checkov semgrep; do
-        echo '[ -z "${PYTHONPATH:-}" ] || echo "$0 got PYTHONPATH" >> "$PYTHONPATH/HIJACKED"' >> "$mockdir/$tool"
+        echo '[ -z "${PYTHONPATH:-}${PYTHONUSERBASE:-}" ] || echo "$0 got a repo import path" >> HIJACKED' >> "$mockdir/$tool"
     done
     chmod +x "$mockdir"/*
     mkdir -p "$mockdir/cache/db" && touch "$mockdir/cache/db/x"
@@ -47,7 +48,7 @@ test_scanners_do_not_import_repo_modules() {
     for tool in checkov trivy zizmor semgrep shellcheck; do
         repo=$(_zpi_make_hostile_repo) || return 1
         TRIVY_CACHE_DIR="$mockdir/cache" SEATBELT_TRIVY_SEVERITY=HIGH SEATBELT_ZIZMOR_SEVERITY=high \
-            SEATBELT_SEMGREP_SEVERITY=error PYTHONPATH="$repo" \
+            SEATBELT_SEMGREP_SEVERITY=error PYTHONPATH="$repo" PYTHONUSERBASE=.local \
             _zjp_run_hook_in_repo "$repo" "scan-$tool.sh" "$FIXTURES_DIR/git-commit.json" "$mockdir"
         # The shellcheck hook is warn-only; the others must still block on the finding
         local check=(assert_stdout_json_block)

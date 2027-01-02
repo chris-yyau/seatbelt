@@ -39,9 +39,10 @@ source "$LIB_DIR/config.sh"
 source "$LIB_DIR/block-emit.sh"
 
 # ── checkov availability ────────────────────────────────────────────
-# checkov is a python program: a PYTHONPATH naming the repo would let it import repo code.
-# PYTHONUSERBASE stays: it is where the user chose to install their own packages.
+# checkov is a python program: do not let it import code from the repo. An absolute
+# PYTHONUSERBASE stays, as the user's own packages are there.
 unset PYTHONPATH
+case "${PYTHONUSERBASE:-}" in /*) ;; *) unset PYTHONUSERBASE ;; esac
 CHECKOV_CMD=()
 if command -v checkov &>/dev/null; then
     CHECKOV_CMD=(checkov)
