@@ -133,6 +133,8 @@ except Exception:
 
     FINDING_COUNT="${FINDING_INFO%%|*}"
     FINDING_SUMMARY="${FINDING_INFO#*|}"
+    # zizmor exits 0 when clean: no findings plus a failure exit means the run broke
+    if [ "$FINDING_COUNT" = "0" ] && [ "$_ZIZMOR_EXIT" -ne 0 ]; then FINDING_COUNT=-1; fi
 
     # Fallback to grep if JSON parse failed (handles older zizmor that ignores --format json)
     if [ "$FINDING_COUNT" = "-1" ]; then

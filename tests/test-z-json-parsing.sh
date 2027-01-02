@@ -537,9 +537,9 @@ MOCKEOF
 }
 test_zizmor_stderr_logs_do_not_break_json
 
-# Test 10: a failed run prints its error on stderr only; that must not look clean
+# Test 10: a failed run must not look clean, whether or not it still prints JSON
 test_zizmor_failed_run_warns() {
-    local repo mockdir
+    local repo mockdir out
     repo=$(_zjp_make_test_repo)
     mockdir=$(mktemp -d)
 
@@ -547,17 +547,19 @@ test_zizmor_failed_run_warns() {
     echo 'name: ci' > "$repo/.github/workflows/ci.yml"
     git -C "$repo" add .github/workflows/ci.yml
 
-    printf '#!/bin/sh\necho "fatal: no audit was performed" >&2\nexit 3\n' > "$mockdir/zizmor"
-    chmod +x "$mockdir/zizmor"
+    for out in "" "[]"; do
+        printf '#!/bin/sh\nprintf "%s"\necho "fatal: no audit was performed" >&2\nexit 3\n' "$out" > "$mockdir/zizmor"
+        chmod +x "$mockdir/zizmor"
 
-    ERRORS=""
-    _zjp_run_hook_in_repo "$repo" "scan-zizmor.sh" "$FIXTURES_DIR/git-commit.json" "$mockdir"
+        ERRORS=""
+        _zjp_run_hook_in_repo "$repo" "scan-zizmor.sh" "$FIXTURES_DIR/git-commit.json" "$mockdir"
 
-    if assert_stderr_contains "could not parse scan output for ci.yml" && assert_stderr_contains "fatal: no audit was performed"; then
-        pass "zizmor: failed run warns with its error"
-    else
-        fail "zizmor: failed run warns with its error"
-    fi
+        if assert_stderr_contains "scan result unknown" && assert_stderr_contains "fatal: no audit was performed"; then
+            pass "zizmor: failed run warns with its error (stdout '$out')"
+        else
+            fail "zizmor: failed run warns with its error (stdout '$out')"
+        fi
+    done
 
     rm -rf "$repo" "$mockdir"
 }
